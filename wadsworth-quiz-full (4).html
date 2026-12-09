@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who painted it? A Wadsworth Atheneum quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --wall:#2a3941; --wall-deep:#1e2b32; --gilt:#b99a5b; --gilt-dark:#8a713c;
+  --placard:#eceff0; --ink:#1b2328; --muted:#5a676e;
+  --right:#2f7d5b; --wrong:#a8433a;
+  --serif:"Libre Caslon Text",Georgia,serif; --sans:"Work Sans",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(ellipse at 50% 0%,var(--wall) 0%,var(--wall-deep) 80%);color:var(--placard);font-family:var(--sans);line-height:1.5}
+main{max-width:760px;margin:0 auto;padding:28px 18px 56px}
+h1{font:700 1.5rem/1.2 var(--serif);margin:0 0 4px}
+.sub{color:#aebbc1;margin:0 0 22px;font-size:.95rem}
+.bar{display:flex;justify-content:space-between;align-items:center;color:#aebbc1;font-size:.9rem;margin-bottom:14px}
+.frame{background:#101619;padding:14px;border:10px solid var(--gilt);box-shadow:inset 0 0 0 2px var(--gilt-dark),0 18px 40px rgba(0,0,0,.45);border-radius:2px}
+.frame .mat{background:#0c1114;min-height:240px;display:flex;align-items:center;justify-content:center}
+.frame img{display:block;max-width:100%;max-height:58vh;object-fit:contain}
+.imgfail{padding:40px 16px;color:#aebbc1;text-align:center;font-size:.9rem}
+.q{font:400 1.2rem/1.3 var(--serif);margin:24px 0 12px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:560px){.opts{grid-template-columns:1fr}}
+.opt{font:500 1rem var(--sans);text-align:left;padding:13px 14px;border:1.5px solid #566872;background:transparent;color:var(--placard);border-radius:3px;cursor:pointer;min-height:48px}
+.opt:hover:not(:disabled){border-color:var(--gilt);background:rgba(185,154,91,.1)}
+.opt:focus-visible,.btn:focus-visible,select:focus-visible{outline:3px solid var(--gilt);outline-offset:2px}
+.opt:disabled{cursor:default}
+.opt.right{border-color:var(--right);background:var(--right);color:#fff}
+.opt.wrong{border-color:var(--wrong);background:var(--wrong);color:#fff}
+.opt.dim{opacity:.5}
+.placard{background:var(--placard);color:var(--ink);padding:16px 18px;margin-top:20px;border-radius:2px;border-left:6px solid var(--gilt)}
+.placard .artist{font:700 1.15rem var(--serif);margin:0}
+.placard .title{font:italic 400 1.05rem var(--serif);margin:2px 0 0}
+.placard .meta{color:var(--muted);font-size:.9rem;margin:6px 0 0}
+.placard a{color:var(--ink)}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:18px}
+.btn{font:600 1rem var(--sans);padding:12px 22px;background:var(--gilt);color:#1b1608;border:0;border-radius:3px;cursor:pointer}
+.btn:hover{background:#c9ab6b}
+label{color:#aebbc1;font-size:.9rem}
+select{font:500 .95rem var(--sans);padding:8px 10px;background:#1e2b32;color:var(--placard);border:1.5px solid #566872;border-radius:3px}
+.score{font:700 2.6rem var(--serif);margin:10px 0 4px}
+fieldset{border:0;margin:0 0 22px;padding:0;min-width:0}
+legend{font:600 .78rem var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--gilt);margin-bottom:10px;padding:0}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:560px){.choices{grid-template-columns:1fr}}
+.choice{position:relative;display:block;cursor:pointer}
+.choice input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.choice .cc{display:block;height:100%;padding:14px 16px;border:1.5px solid #566872;border-radius:3px}
+.choice b{display:block;font:700 1.05rem var(--serif);color:var(--placard)}
+.choice .d{display:block;color:#aebbc1;font-size:.9rem;margin-top:3px}
+.choice:hover .cc{border-color:var(--gilt)}
+.choice input:checked + .cc{border-color:var(--gilt);background:rgba(185,154,91,.13);box-shadow:inset 0 0 0 1px var(--gilt)}
+.choice input:focus-visible + .cc{outline:3px solid var(--gilt);outline-offset:2px}
+.hint{color:#aebbc1;font-size:.9rem;margin:0 0 0 2px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:no-preference){.opt{transition:background .15s,border-color .15s}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Who painted it?</h1>
+  <p class="sub">Paintings from the Wadsworth Atheneum Museum of Art, Hartford.</p>
+
+  <section id="start">
+    <p class="sub" id="stats" style="margin-top:-8px"></p>
+    <fieldset>
+      <legend>Game</legend>
+      <div class="choices">
+        <label class="choice"><input type="radio" name="game" value="round" checked><span class="cc"><b>Round of 10</b><span class="d">Ten paintings, then see your score.</span></span></label>
+        <label class="choice"><input type="radio" name="game" value="streak"><span class="cc"><b>Streak</b><span class="d">Keep going until you miss one.</span></span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Difficulty</legend>
+      <div class="choices">
+        <label class="choice"><input type="radio" name="mode" value="easy" checked><span class="cc"><b>Easier</b><span class="d">The other three choices are random artists.</span></span></label>
+        <label class="choice"><input type="radio" name="mode" value="hard"><span class="cc"><b>Harder</b><span class="d">The other choices are painters from the same era, so style alone won't give it away.</span></span></label>
+      </div>
+    </fieldset>
+    <div class="row" style="margin-top:0">
+      <button class="btn" id="go">Start</button>
+      <p class="hint" id="bestline" hidden></p>
+    </div>
+  </section>
+
+  <section id="game" hidden>
+    <div class="bar"><span id="prog"></span><span id="sc"></span></div>
+    <div class="frame"><div class="mat" id="mat"></div></div>
+    <p class="q">Who painted this?</p>
+    <div class="opts" id="opts"></div>
+    <div id="reveal" hidden>
+      <div class="placard">
+        <p class="artist" id="rArtist"></p>
+        <p class="title" id="rTitle"></p>
+        <p class="meta" id="rMeta"></p>
+      </div>
+      <div class="row"><button class="btn" id="next">Next painting</button></div>
+    </div>
+  </section>
+
+  <section id="end" hidden>
+    <p class="score" id="final"></p>
+    <p class="sub" id="finalMsg"></p>
+    <div class="row"><button class="btn" id="again">Play again</button><button class="btn" id="menu" style="background:transparent;color:var(--placard);border:1.5px solid #566872">Change settings</button></div>
+  </section>
+</main>
+
+<script>
+/* ---------- DATA ----------
+   Replace this array with your full export (works.json) later.
+   year = null when Wikidata has no date. image = Commons file name. */
+const WORKS = [
+ {
+  "id": "Q133382990",
+  "title": "The Storm",
+  "artistId": "Q598030",
+  "artist": "George Caleb Bingham",
+  "year": null,
+  "image": "George Caleb Bingham - The Storm (c.1852-53).jpg"
+ },
+ {
+  "id": "Q109385508",
+  "title": "The Building of the Trojan Horse",
+  "artistId": "Q435316",
+  "artist": "Giovanni Domenico Tiepolo",
+  "year": null,
+  "image": "Giovanni Domenico Tiepolo - The Building of the Trojan Horse, 1773-1774.jpg"
+ },
+ {
+  "id": "Q112649123",
+  "title": "Still Life with Ham",
+  "artistId": "Q863840",
+  "artist": "Jan Jansz den Uyl",
+  "year": 1640,
+  "image": "Jan den Uyl - Still Life with Ham, Wadsworth.jpg"
+ },
+ {
+  "id": "Q111802465",
+  "title": "The Feast of the Gods",
+  "artistId": "Q247183",
+  "artist": "Cornelius van Poelenburgh",
+  "year": 1623,
+  "image": "Feast of the Gods by Cornelis van Poelenburgh (1623, Wadsworth Athenaeum).jpg"
+ },
+ {
+  "id": "Q111736783",
+  "title": "Ships and Sailboats on the Delaware",
+  "artistId": "Q214905",
+  "artist": "Thomas Eakins",
+  "year": 1874,
+  "image": "Becalmed.jpg"
+ },
+ {
+  "id": "Q110538229",
+  "title": "The Storm",
+  "artistId": "Q282043",
+  "artist": "Jules Breton",
+  "year": 1852,
+  "image": "The Storm (c 1852-1853), by Jules Breton.jpg"
+ },
+ {
+  "id": "Q109267930",
+  "title": "The Holy Family returning from Egypt",
+  "artistId": "Q5599",
+  "artist": "Peter Paul Rubens",
+  "year": 1630,
+  "image": "Rubens - The Return of the Holy Family from Egypt, c. 1630, Wadsworth.jpg"
+ },
+ {
+  "id": "Q106595252",
+  "title": "Carnival in the Piazza Colonna, Rome",
+  "artistId": "Q979945",
+  "artist": "Jan Miel",
+  "year": 1645,
+  "image": "Jan Miel Carnival in the Piazza Colonna, Rome, 1645.jpg"
+ },
+ {
+  "id": "Q106357252",
+  "title": "Ruth Sears Bacon",
+  "artistId": "Q155626",
+  "artist": "John Singer Sargent",
+  "year": 1887,
+  "image": "John Singer Sargent - Ruth Sears Bacon - Inlån JSS 524-01 - Nationalmuseum.jpg"
+ },
+ {
+  "id": "Q106357255",
+  "title": "Tents at Lake O'Hara",
+  "artistId": "Q155626",
+  "artist": "John Singer Sargent",
+  "year": 1916,
+  "image": "John Singer Sargent - Tents at Lake O'Hara.jpg"
+ },
+ {
+  "id": "Q105954855",
+  "title": "The Schism",
+  "artistId": "Q1280412",
+  "artist": "Jehan Georges Vibert",
+  "year": 1874,
+  "image": "Jehan Georges Vibert - The Schism, 1874.jpg"
+ },
+ {
+  "id": "Q105436934",
+  "title": "The sense of taste",
+  "artistId": "Q297838",
+  "artist": "Jusepe de Ribera",
+  "year": 1615,
+  "image": "José de Ribera 014.jpg"
+ },
+ {
+  "id": "Q104192772",
+  "title": "Apples on the Ground",
+  "artistId": "Q5077434",
+  "artist": "Charles Ethan Porter",
+  "year": 1878,
+  "image": "Apples on the ground by Charles Porter.jpg"
+ },
+ {
+  "id": "Q102047567",
+  "title": "The Virgin and Child with Saint Anne",
+  "artistId": "Q301",
+  "artist": "El Greco",
+  "year": 1600,
+  "image": "El Greco - The Virgin and Child with Saint Anne, 1946.46.jpg"
+ },
+ {
+  "id": "Q98113753",
+  "title": "The Lady of Shalott",
+  "artistId": "Q211763",
+  "artist": "William Holman Hunt",
+  "year": 1890,
+  "image": "The Lady of Shalott by William Holman Hunt, c. 1890-1905, oil on canvas - Wadsworth Atheneum - Hartford, CT - DSC05541.jpg"
+ },
+ {
+  "id": "Q89591592",
+  "title": "The Resurrection",
+  "artistId": "Q150679",
+  "artist": "Anthony van Dyck",
+  "year": 1632,
+  "image": "Van Dyck - The Resurrection, c. 1631-32.jpg"
+ },
+ {
+  "id": "Q89415717",
+  "title": "Portrait of Robert Rich, Second Earl of Warwick",
+  "artistId": "Q150679",
+  "artist": "Anthony van Dyck",
+  "year": 1635,
+  "image": "Van Dyck - Robert Rich, Second Earl of Warwick, 1944.8.jpg"
+ },
+ {
+  "id": "Q87368194",
+  "title": "Nymphéas (Wildenstein 1696)",
+  "artistId": "Q296",
+  "artist": "Claude Monet",
+  "year": 1907,
+  "image": "Monet - Nymphéas (Water Lilies), 1907.jpg"
+ },
+ {
+  "id": "Q87367972",
+  "title": "Bord de la Seine",
+  "artistId": "Q148475",
+  "artist": "Jean-Baptiste Camille Corot",
+  "year": 1845,
+  "image": "Corot - Bord de la Seine, c. 1845.jpg"
+ },
+ {
+  "id": "Q87367879",
+  "title": "Madame Léon A. Gaboriaud",
+  "artistId": "Q239394",
+  "artist": "Édouard Vuillard",
+  "year": 1931,
+  "image": "Vuillard - Madame Léon A. Gaboriaud, 1931-32.jpg"
+ },
+ {
+  "id": "Q87367872",
+  "title": "Jane Avril Leaving the Moulin Rouge",
+  "artistId": "Q82445",
+  "artist": "Henri de Toulouse-Lautrec",
+  "year": 1892,
+  "image": "Henri de Toulouse-Lautrec, 1892, Wadsworth Atheneum.jpg"
+ },
+ {
+  "id": "Q87367868",
+  "title": "Bouquet of Flowers in a Green Vase",
+  "artistId": "Q154349",
+  "artist": "Odilon Redon",
+  "year": 1915,
+  "image": "Redon - Bouquet of Flowers in a Green Vase, c. 1915.jpg"
+ },
+ {
+  "id": "Q87367861",
+  "title": "Double Portrait - The Cousins of the Painter",
+  "artistId": "Q46373",
+  "artist": "Edgar Degas",
+  "year": 1869,
+  "image": "Degas - Double Portrait - The Cousins of the Painter, c. 1868-70.jpg"
+ },
+ {
+  "id": "Q87367853",
+  "title": "The Church at Vernon",
+  "artistId": "Q296",
+  "artist": "Claude Monet",
+  "year": 1883,
+  "image": "Monet w842 the church at vernon.jpg"
+ },
+ {
+  "id": "Q87367854",
+  "title": "The Pike",
+  "artistId": "Q175130",
+  "artist": "Alfred Sisley",
+  "year": 1888,
+  "image": "Sisley - Le-Brochet.jpg"
+ },
+ {
+  "id": "Q87367849",
+  "title": "The Fan",
+  "artistId": "Q381248",
+  "artist": "James Tissot",
+  "year": 1875,
+  "image": "James Tissot - The Fan.jpg"
+ },
+ {
+  "id": "Q87367851",
+  "title": "Madame Renoir",
+  "artistId": "Q39931",
+  "artist": "Pierre-Auguste Renoir",
+  "year": 1910,
+  "image": "Renoir - Madame Renoir and puppy.jpg"
+ },
+ {
+  "id": "Q87367845",
+  "title": "Castel Sant'Elia",
+  "artistId": "Q148475",
+  "artist": "Jean-Baptiste Camille Corot",
+  "year": 1826,
+  "image": "Corot - Castel Sant'Elia, 1826.jpg"
+ },
+ {
+  "id": "Q87367842",
+  "title": "Beach at Trouville",
+  "artistId": "Q212600",
+  "artist": "Eugène Louis Boudin",
+  "year": 1863,
+  "image": "Beach at Trouville 1948.385.jpg"
+ },
+ {
+  "id": "Q87367832",
+  "title": "Indolence",
+  "artistId": "Q347139",
+  "artist": "Jean-Baptiste Greuze",
+  "year": 1757,
+  "image": "Jean-Baptiste Greuze - Indolence (La Paresseuse Italienne) - WGA10666.jpg"
+ },
+ {
+  "id": "Q87367835",
+  "title": "Portrait of a Lady Seated in a Landscape",
+  "artistId": "Q3262017",
+  "artist": "Louis Gauffier",
+  "year": 1794,
+  "image": "Portrait of a Lady Seated in a Landscape, by Louis Gauffier, 1794, oil on canvas - Wadsworth Atheneum - Hartford, CT - DSC05500.jpg"
+ },
+ {
+  "id": "Q87367834",
+  "title": "An Interior with a Lady, her Maid, and a Gentleman",
+  "artistId": "Q3260870",
+  "artist": "Louis Rolland Trinquesse",
+  "year": 1776,
+  "image": "Interior with a Lady, her Maid, and a Gentleman by Louis Rolland Trinquesse.jpg"
+ },
+ {
+  "id": "Q87367824",
+  "title": "The Crucifixion",
+  "artistId": "Q41554",
+  "artist": "Nicolas Poussin",
+  "year": 1646,
+  "image": "Crucifixion - Poussin - WadsworthAtheneum.jpg"
+ },
+ {
+  "id": "Q87367821",
+  "title": "The reading light",
+  "artistId": "Q483992",
+  "artist": "William-Adolphe Bouguereau",
+  "year": 1864,
+  "image": "Bouguereau La Liseuse Hartford.png"
+ },
+ {
+  "id": "Q87367820",
+  "title": "Idyll: Family from Antiquity/Arcadia",
+  "artistId": "Q483992",
+  "artist": "William-Adolphe Bouguereau",
+  "year": 1860,
+  "image": "Bouguereau Idylle Hartford.png"
+ },
+ {
+  "id": "Q87367822",
+  "title": "The Egg Seller",
+  "artistId": "Q180932",
+  "artist": "François Boucher",
+  "year": 1734,
+  "image": "Le Vendeur d'œufs, par François Boucher.png"
+ },
+ {
+  "id": "Q86697001",
+  "title": "The Dancing Dog",
+  "artistId": "Q724646",
+  "artist": "Jacob Ochtervelt",
+  "year": 1669,
+  "image": "Jacob Ochtervelt - Vioolspeler en een jonge vrouw die met een hondje speelt - 1934.35 - Wadsworth Atheneum Museum of Art.jpg"
+ },
+ {
+  "id": "Q86672007",
+  "title": "Portrait of a Man in Armor",
+  "artistId": "Q285423",
+  "artist": "Sebastiano del Piombo",
+  "year": 1510,
+  "image": "Piombo portrait of man in armor.jpg"
+ },
+ {
+  "id": "Q67183685",
+  "title": "Young Man with a Sword",
+  "artistId": "Q1378723",
+  "artist": "Eustache Le Sueur",
+  "year": 1645,
+  "image": "Eustache Le Sueur - Portrait of a Young Man - WGA12617.jpg"
+ },
+ {
+  "id": "Q67183681",
+  "title": "Landscape with Saint George and the Dragon",
+  "artistId": "Q214074",
+  "artist": "Claude Lorrain",
+  "year": 1643,
+  "image": "Claude Lorrain San Jorge.jpg"
+ },
+ {
+  "id": "Q67183675",
+  "title": "Plage de Berck-sur-mer à marée basse",
+  "artistId": "Q40599",
+  "artist": "Édouard Manet",
+  "year": 1873,
+  "image": "Édouard Manet - Plage de Berck-sur-merà marée basse.jpg"
+ },
+ {
+  "id": "Q67183670",
+  "title": "Nirvana: Portrait of Meyer de Haan",
+  "artistId": "Q37693",
+  "artist": "Paul Gauguin",
+  "year": 1889,
+  "image": "Paul Gauguin 092.jpg"
+ },
+ {
+  "id": "Q67183663",
+  "title": "The Beach at Trouville",
+  "artistId": "Q296",
+  "artist": "Claude Monet",
+  "year": 1870,
+  "image": "The Beach at Trouville 1948.116.jpg"
+ },
+ {
+  "id": "Q64494835",
+  "title": "Saint Francis Xavier",
+  "artistId": "Q192062",
+  "artist": "Bartolomé Esteban Murillo",
+  "year": 1670,
+  "image": "FranciscusXavier.jpg"
+ },
+ {
+  "id": "Q64374495",
+  "title": "La Maison rustique",
+  "artistId": "Q35548",
+  "artist": "Paul Cézanne",
+  "year": 1880,
+  "image": "Paul Cézanne - House in the Country, Wadsworth Atheneum.jpg"
+ },
+ {
+  "id": "Q62066935",
+  "title": "Claude Monet Painting in His Garden at Argenteuil",
+  "artistId": "Q39931",
+  "artist": "Pierre-Auguste Renoir",
+  "year": 1873,
+  "image": "Pierre-Auguste Renoir - Claude Monet Painting in His Garden at Argenteuil - Wadsworth Atheneum.jpg"
+ },
+ {
+  "id": "Q61484656",
+  "title": "The Storming of Teocalli by Cortez and his Troops",
+  "artistId": "Q452321",
+  "artist": "Emanuel Leutze",
+  "year": 1848,
+  "image": "Leutze, Emanuel — Storming of the Teocalli by Cortez and His Troops — 1848.jpg"
+ },
+ {
+  "id": "Q60041883",
+  "title": "Les baigneuses",
+  "artistId": "Q33477",
+  "artist": "Eugène Delacroix",
+  "year": 1854,
+  "image": "Eugène Delacroix - Les baigneuses (1854).jpg"
+ },
+ {
+  "id": "Q58884878",
+  "title": "River Barges by an Italian Shore",
+  "artistId": "Q979137",
+  "artist": "Adam Pynacker",
+  "year": 1670,
+  "image": "Adam Pynacker - River Barges by an Italian Shore.jpg"
+ },
+ {
+  "id": "Q55760737",
+  "title": "Elegant Couple in an Interior",
+  "artistId": "Q874770",
+  "artist": "Eglon van der Neer",
+  "year": 1678,
+  "image": "Elegant Couple in an Interior 1678 Eglon van der Neer.jpg"
+ },
+ {
+  "id": "Q47806507",
+  "title": "Wooded Landscape with an Artist",
+  "artistId": "Q313194",
+  "artist": "Aelbert Cuyp",
+  "year": 1643,
+  "image": "Aelbert Cuyp - Wooded Landscape with an Artist Sketching.jpg"
+ },
+ {
+  "id": "Q41515858",
+  "title": "Panoramic View of Rouen",
+  "artistId": "Q148475",
+  "artist": "Jean-Baptiste Camille Corot",
+  "year": 1831,
+  "image": "Corot - Panoramic View of Rouen, c. 1829-33.jpg"
+ },
+ {
+  "id": "Q37153362",
+  "title": "Mrs. Seymour Fort",
+  "artistId": "Q316016",
+  "artist": "John Singleton Copley",
+  "year": 1780,
+  "image": "John Singleton Copley - Portrait of Mrs. Seymour Fort 1901.34.jpg"
+ },
+ {
+  "id": "Q37021088",
+  "title": "View of the Piazzetta Looking toward San Giorgio Maggiore, Venice",
+  "artistId": "Q318769",
+  "artist": "Francesco Guardi",
+  "year": 1770,
+  "image": "Francesco Guardi - The Piazzetta, Venice 1935.62.jpg"
+ },
+ {
+  "id": "Q33138251",
+  "title": "The Virgin and Child with the Young Saint John the Baptist and Two Angels",
+  "artistId": "Q2544209",
+  "artist": "Domenico Puligo",
+  "year": 1525,
+  "image": "The Virgin and Child with the Young Saint John the Baptist and Two Angels (Domenico Puligo).jpg"
+ },
+ {
+  "id": "Q33137885",
+  "title": "Lot and His Daughters",
+  "artistId": "Q1433129",
+  "artist": "Gerolamo Forabosco",
+  "year": 1650,
+  "image": "Lot and His Daughters (Forabosco).jpg"
+ },
+ {
+  "id": "Q33133480",
+  "title": "Samuel Relating to Eli the Judgements of God upon Eli's House",
+  "artistId": "Q316016",
+  "artist": "John Singleton Copley",
+  "year": 1780,
+  "image": "Eli and Samuel.jpg"
+ },
+ {
+  "id": "Q33132532",
+  "title": "Saying Grace",
+  "artistId": "Q3173066",
+  "artist": "Jean LeClerc",
+  "year": 1630,
+  "image": "Le Bénédicité (Saying Grace or The Holy Family at Supper) - Jean LeClerc.jpg"
+ },
+ {
+  "id": "Q30809421",
+  "title": "Boy with a Hat",
+  "artistId": "Q1342328",
+  "artist": "Michiel Sweerts",
+  "year": 1655,
+  "image": "Michael Sweerts - Boy with a Hat - c. 1655.jpg"
+ },
+ {
+  "id": "Q29053305",
+  "title": "Judith and Her Maidservant with the Head of Holofernes",
+  "artistId": "Q367360",
+  "artist": "Orazio Gentileschi",
+  "year": 1624,
+  "image": "Orazio Gentileschi - Judith and Her Maidservant with the Head of Holofernes.JPG"
+ },
+ {
+  "id": "Q26836675",
+  "title": "Avenue de Clichy: 5 PM",
+  "artistId": "Q287524",
+  "artist": "Louis Anquetin",
+  "year": 1887,
+  "image": "Anquetin Avenue de Clichy.jpg"
+ },
+ {
+  "id": "Q26767198",
+  "title": "On the Yacht \"Namouna“, Venice",
+  "artistId": "Q2205989",
+  "artist": "Julius LeBlanc Stewart",
+  "year": 1890,
+  "image": "Julius LeBlanc Stewart - On the Yacht„Namouna“, Venice.jpg"
+ },
+ {
+  "id": "Q26220207",
+  "title": "Self-portrait",
+  "artistId": "Q5582",
+  "artist": "Vincent van Gogh",
+  "year": 1887,
+  "image": "Self-Portrait6.jpg"
+ },
+ {
+  "id": "Q24436847",
+  "title": "The Feast of Herod",
+  "artistId": "Q191748",
+  "artist": "Lucas Cranach the Elder",
+  "year": 1531,
+  "image": "Lucas Cranach d.Ä. - Gastmahl des Herodes (Wadsworth Atheneum).jpg"
+ },
+ {
+  "id": "Q23047592",
+  "title": "Self-Portrait with Artist's Father",
+  "artistId": "Q463270",
+  "artist": "Constance Mayer",
+  "year": 1801,
+  "image": "Self-portrait of Constance Mayer with her father.jpg"
+ },
+ {
+  "id": "Q23010133",
+  "title": "Self-Portrait as a Lute Player",
+  "artistId": "Q212657",
+  "artist": "Artemisia Gentileschi",
+  "year": 1616,
+  "image": "Artemisia Gentileschi - Autoritratto come suonatrice di liuto (ca. 1615-18).jpg"
+ },
+ {
+  "id": "Q21761954",
+  "title": "Hercules Fighting Death to Save Alcestis",
+  "artistId": "Q160252",
+  "artist": "Frederic Leighton",
+  "year": 1871,
+  "image": "AlcestisHerculesLeighton.jpg"
+ },
+ {
+  "id": "Q21496303",
+  "title": "Flood at Saint-Ouen-L'Aumône",
+  "artistId": "Q134741",
+  "artist": "Camille Pissarro",
+  "year": 1873,
+  "image": "Camille Pissarro 025.jpg"
+ },
+ {
+  "id": "Q21469901",
+  "title": "Portrait of Jeanne Pissarro, Called Minette",
+  "artistId": "Q134741",
+  "artist": "Camille Pissarro",
+  "year": 1872,
+  "image": "Camille Pissarro, Minette, ca. 1872. Oil on canvas, Wadsworth Atheneum Museum of Art,.jpg"
+ },
+ {
+  "id": "Q21269357",
+  "title": "View of Bleaching Fields of Family De Mol in Bloemendaal",
+  "artistId": "Q213612",
+  "artist": "Jacob van Ruisdael",
+  "year": 1660,
+  "image": "Jacob van Ruisdael - View of Bleaching Fields of Family De Mol in Bloemendaal.jpg"
+ },
+ {
+  "id": "Q20735240",
+  "title": "Hourglass and Inkpot on a Shelf",
+  "artistId": "Q335927",
+  "artist": "Gerrit Dou",
+  "year": 1647,
+  "image": "Gerard Dou - Hourglass and Inkpot on a Shelf - 1647.jpg"
+ },
+ {
+  "id": "Q20702609",
+  "title": "Recollections of Italy",
+  "artistId": "Q2699889",
+  "artist": "Robert Seldon Duncanson",
+  "year": 1846,
+  "image": "Robert Duncanson - Recollections of Italy.JPG"
+ },
+ {
+  "id": "Q20666984",
+  "title": "Castles on the Rhine",
+  "artistId": "Q18508680",
+  "artist": "Thomas Chambers",
+  "year": 1850,
+  "image": "Thomas Chambers - Castles on the Rhine.jpg"
+ },
+ {
+  "id": "Q20666987",
+  "title": "Niagara Falls",
+  "artistId": "Q18508680",
+  "artist": "Thomas Chambers",
+  "year": 1850,
+  "image": "Thomas Chambers - Niagara Falls.jpg"
+ },
+ {
+  "id": "Q20441240",
+  "title": "The Hetch-Hetchy Valley, California",
+  "artistId": "Q77132",
+  "artist": "Albert Bierstadt",
+  "year": 1877,
+  "image": "Hetch Hetchy Valley From Road, Albert Bierstadt.jpg"
+ },
+ {
+  "id": "Q20201697",
+  "title": "Hooker and Company Journeying through the Wilderness from Plymouth to Hartford, in 1636",
+  "artistId": "Q366212",
+  "artist": "Frederic Edwin Church",
+  "year": 1846,
+  "image": "Hooker and Company Frederic Edwin Church.jpeg"
+ },
+ {
+  "id": "Q20201690",
+  "title": "Grand Manan Island, Bay of Fundy",
+  "artistId": "Q366212",
+  "artist": "Frederic Edwin Church",
+  "year": 1852,
+  "image": "Grand Manan Island, Bay of Fundy.jpg"
+ },
+ {
+  "id": "Q20064548",
+  "title": "William B. Ogden",
+  "artistId": "Q206820",
+  "artist": "Anders Zorn",
+  "year": 1895,
+  "image": "William B. Ogden by Anders Zorn, 1895.jpg"
+ },
+ {
+  "id": "Q20054758",
+  "title": "Étretat",
+  "artistId": "Q704868",
+  "artist": "George Inness",
+  "year": 1875,
+  "image": "Etretat George Inness 1875.jpeg"
+ },
+ {
+  "id": "Q20017774",
+  "title": "A Gallant Company on a Quayside",
+  "artistId": "Q711737",
+  "artist": "Nicolaes Pieterszoon Berchem",
+  "year": 1660,
+  "image": "Berchem, Nicolaes - A Moor Presenting a Parrot to a Lady - Wadsworth Atheneum.jpg"
+ },
+ {
+  "id": "Q19961576",
+  "title": "Interior of a Picture Gallery with the Collection of Cardinal Silvio Valenti Gonzaga",
+  "artistId": "Q286670",
+  "artist": "Giovanni Paolo Panini",
+  "year": 1740,
+  "image": "Pannini, Giovanni Paolo - Interior of a Picture Gallery with the Collection of Cardinal Silvio Valenti Gonzaga - 1740.jpg"
+ },
+ {
+  "id": "Q19900800",
+  "title": "In the Mountains",
+  "artistId": "Q77132",
+  "artist": "Albert Bierstadt",
+  "year": 1850,
+  "image": "Bierstadt Albert In the Mountains.jpg"
+ },
+ {
+  "id": "Q19900728",
+  "title": "View on Lake Winnipiseogee",
+  "artistId": "Q334001",
+  "artist": "Thomas Cole",
+  "year": 1828,
+  "image": "Thomas Cole - View on Lake Winnipiseogee.JPG"
+ },
+ {
+  "id": "Q19900701",
+  "title": "View in the White Mountains",
+  "artistId": "Q334001",
+  "artist": "Thomas Cole",
+  "year": 1827,
+  "image": "Cole Thomas View in the White Mountains 1827.jpg"
+ },
+ {
+  "id": "Q19900680",
+  "title": "Roman Campagna",
+  "artistId": "Q334001",
+  "artist": "Thomas Cole",
+  "year": 1843,
+  "image": "Cole Thomas Roman Campagna 1843.jpg"
+ },
+ {
+  "id": "Q19900669",
+  "title": "Landscape Composition: Saint John in the Wilderness",
+  "artistId": "Q334001",
+  "artist": "Thomas Cole",
+  "year": 1827,
+  "image": "Cole Thomas Landscape Composition Saint John in the Wilderness 1827.jpg"
+ },
+ {
+  "id": "Q19900509",
+  "title": "Kaaterskill Falls",
+  "artistId": "Q334001",
+  "artist": "Thomas Cole",
+  "year": 1826,
+  "image": "Cole Thomas Kaaterskill Falls 1826.jpg"
+ },
+ {
+  "id": "Q19899761",
+  "title": "Mount Etna from Taormina",
+  "artistId": "Q334001",
+  "artist": "Thomas Cole",
+  "year": 1843,
+  "image": "Cole Thomas Mount Etna from Taormina 1843.jpg"
+ },
+ {
+  "id": "Q19660721",
+  "title": "Piazza San Marco: Looking South-West",
+  "artistId": "Q182664",
+  "artist": "Giovanni Antonio Canal",
+  "year": 1755,
+  "image": "Giovanni Antonio Canal, il Canaletto - Piazza San Marco - Looking South-West - WGA03960.jpg"
+ },
+ {
+  "id": "Q18889503",
+  "title": "Aasgaardstrand",
+  "artistId": "Q41406",
+  "artist": "Edvard Munch",
+  "year": 1904,
+  "image": "Edvard Munch - Aasgaardstrand - 1974.57 - Wadsworth Atheneum.jpg"
+ },
+ {
+  "id": "Q18889494",
+  "title": "Winter Landscape at Hvitsten",
+  "artistId": "Q41406",
+  "artist": "Edvard Munch",
+  "year": 1918,
+  "image": "Munch - Winter Landscape at Hvitsten, c. 1918, 1970.121.jpg"
+ },
+ {
+  "id": "Q18178352",
+  "title": "Church of Lormes",
+  "artistId": "Q148475",
+  "artist": "Jean-Baptiste Camille Corot",
+  "year": 1841,
+  "image": "Corot - Eglise de Lormes.jpg"
+ },
+ {
+  "id": "Q17643376",
+  "title": "Portrait of Joseph Coymans",
+  "artistId": "Q167654",
+  "artist": "Frans Hals",
+  "year": 1644,
+  "image": "Frans Hals 1644 Portrait of Joseph Coymans.jpg"
+ },
+ {
+  "id": "Q15992454",
+  "title": "The Dauphin's Entry Into Paris",
+  "artistId": "Q23380",
+  "artist": "Jean-Auguste-Dominique Ingres",
+  "year": 1821,
+  "image": "Jean Auguste Dominique Ingres - The Entry of the Future Charles V into Paris in 1358 - WGA11847.jpg"
+ },
+ {
+  "id": "Q7916475",
+  "title": "Vase with Red Poppies",
+  "artistId": "Q5582",
+  "artist": "Vincent van Gogh",
+  "year": 1886,
+  "image": "Van Gogh - Vase mit rotem Klatschmohn.jpeg"
+ },
+ {
+  "id": "Q6026023",
+  "title": "Women chatting",
+  "artistId": "Q5432",
+  "artist": "Francisco Goya",
+  "year": 1791,
+  "image": "Mujeres conversando por Francisco de Goya.jpg"
+ },
+ {
+  "id": "Q3937804",
+  "title": "The Finding of Vulcan on Lemnos",
+  "artistId": "Q280851",
+  "artist": "Piero di Cosimo",
+  "year": 1490,
+  "image": "Piero di cosimo, ritrovamento di vulcano 2.jpg"
+ },
+ {
+  "id": "Q3464088",
+  "title": "Saint Serapion",
+  "artistId": "Q209615",
+  "artist": "Francisco de Zurbarán",
+  "year": 1628,
+  "image": "San Serapio, por Francisco de Zurbarán.jpg"
+ },
+ {
+  "id": "Q2609235",
+  "title": "Saint Francis of Assisi in Ecstasy",
+  "artistId": "Q42207",
+  "artist": "Caravaggio",
+  "year": 1594,
+  "image": "Saint Francis of Assisi in Ecstasy-Caravaggio (c.1595).jpg"
+ },
+ {
+  "id": "Q115773916",
+  "title": "Mount Aetna from Taormina",
+  "artistId": "Q334001",
+  "artist": "Thomas Cole",
+  "year": 1843,
+  "image": "Cole Thomas Mount Aetna from Taormina 1844.jpg"
+ },
+ {
+  "id": "Q142087667",
+  "title": "The Fisherman's Daughter",
+  "artistId": "Q2153269",
+  "artist": "Charles Webster Hawthorne",
+  "year": 1912,
+  "image": "Charles W. Hawthorne - The Fisherman's Daughter (1912).jpg"
+ },
+ {
+  "id": "Q141160922",
+  "title": "Le Cheval de Troie",
+  "artistId": "Q355600",
+  "artist": "Henri-Paul Motte",
+  "year": 1874,
+  "image": "Henri-Paul Motte - Le Cheval de Troie.jpg"
+ },
+ {
+  "id": "Q140502440",
+  "title": "The Days",
+  "artistId": "Q1378807",
+  "artist": "Thomas Dewing",
+  "year": 1884,
+  "image": "Thomas Wilmer Dewing - The Days - 1887.jpg"
+ },
+ {
+  "id": "Q140367679",
+  "title": "Two Girls with an Oleander",
+  "artistId": "Q34661",
+  "artist": "Gustav Klimt",
+  "year": 1890,
+  "image": "Two Girls with an Oleander Bush, by Gustav Klimt, c. 1890-1892, oil on canvas - California Palace of the Legion of Honor - San Francisco, CA - DSC02760.jpg"
+ },
+ {
+  "id": "Q139942620",
+  "title": "The Adoration of the Magi",
+  "artistId": "Q221131",
+  "artist": "Jacob Pynas",
+  "year": 1617,
+  "image": "Jacob Pynas - Adoration of the Magi, Wadsworth 1959.103.png"
+ },
+ {
+  "id": "Q138581143",
+  "title": "The Red Feather",
+  "artistId": "Q344838",
+  "artist": "Winslow Homer",
+  "year": 1864,
+  "image": "Winslow Homer - The Red Feather (1864).jpg"
+ },
+ {
+  "id": "Q138581134",
+  "title": "Rocky Coast (Maine Coast)",
+  "artistId": "Q344838",
+  "artist": "Winslow Homer",
+  "year": 1880,
+  "image": "Winslow Homer - Rocky Coast (Maine Coast).jpg"
+ },
+ {
+  "id": "Q138461944",
+  "title": "The Coast of Brittany (Alone with the Tide)",
+  "artistId": "Q203643",
+  "artist": "James McNeill Whistler",
+  "year": 1861,
+  "image": "Whistler - Coast of Brittany (Alone with the Tide), 1861, 1925.393.jpg"
+ },
+ {
+  "id": "Q137590896",
+  "title": "The Bridge for the Feast of the Madonna della Salute",
+  "artistId": "Q2704669",
+  "artist": "Luca Carlevarijs",
+  "year": 1720,
+  "image": "Luca Carlevarijs - The Bridge for the Feast of the Madonna della Salute - WGA04230.jpg"
+ },
+ {
+  "id": "Q135391277",
+  "title": "Young woman with a dove",
+  "artistId": "Q524248",
+  "artist": "Giacomo Ceruti",
+  "year": 1737,
+  "image": "Giacomo Ceruti - Young woman with a dove.jpg"
+ },
+ {
+  "id": "Q134988228",
+  "title": "La toque de goura",
+  "artistId": "Q5589",
+  "artist": "Henri Matisse",
+  "year": 1918,
+  "image": "Henri Matisse, 1918, La toque de gouro (The Ostrich-Feather Hat), oil on canvas, Wadsworth Atheneum, Hartford, CT.jpg"
+ },
+ {
+  "id": "Q134374335",
+  "title": "Dutch Men-of-War in the West Indies",
+  "artistId": "Q605860",
+  "artist": "Bonaventura Peeters the Elder",
+  "year": 1648,
+  "image": "Bonaventura Peeters - Dutch Men-of-War in the West Indies.jpg"
+ },
+ {
+  "id": "Q133521508",
+  "title": "Plundering the King's Cellar at Paris",
+  "artistId": "Q702272",
+  "artist": "Johann Zoffany",
+  "year": 1794,
+  "image": "Plundering of the King's Cellar at Paris (Q133521508).png"
+ },
+ {
+  "id": "Q133258411",
+  "title": "The Murder of Jane McCrea",
+  "artistId": "Q1661665",
+  "artist": "John Vanderlyn",
+  "year": 1804,
+  "image": "The Death of Jane McCrea John Vanderlyn 1804.jpeg"
+ },
+ {
+  "id": "Q131720016",
+  "title": "Adoration of the Magi",
+  "artistId": "Q206173",
+  "artist": "Karel van Mander the Elder",
+  "year": 1595,
+  "image": "Karel van Mander - Adoration of the Magi, Wadsworth.png"
+ },
+ {
+  "id": "Q125054857",
+  "title": "Portrait of a Noblewoman with her Son",
+  "artistId": "Q333369",
+  "artist": "Alessandro Allori",
+  "year": 1574,
+  "image": "Alessandro Allori - Portrait of a noblewoman with her son 1574.jpg"
+ },
+ {
+  "id": "Q124680569",
+  "title": "Le maréchal-ferrant",
+  "artistId": "Q184212",
+  "artist": "Théodore Géricault",
+  "year": 1821,
+  "image": "Géricault - The Village Forge, c. 1822.jpg"
+ },
+ {
+  "id": "Q124680564",
+  "title": "Esquisse pour un portrait du fils de l'artiste",
+  "artistId": "Q35548",
+  "artist": "Paul Cézanne",
+  "year": 1882,
+  "image": "Cézanne - FWN 460.jpg"
+ },
+ {
+  "id": "Q124680563",
+  "title": "La Sainte Famille",
+  "artistId": "Q867146",
+  "artist": "Noël Hallé",
+  "year": 1753,
+  "image": "Noël Hallé Sainte Famille Wadsworth.jpg"
+ },
+ {
+  "id": "Q124680550",
+  "title": "Scène de rue parisienne",
+  "artistId": "Q461907",
+  "artist": "Jean Béraud",
+  "year": 1900,
+  "image": "Béraud - Parisian Street Scene, c. 1900.jpg"
+ },
+ {
+  "id": "Q124658080",
+  "title": "L'enlèvement d'Europe",
+  "artistId": "Q203828",
+  "artist": "Gustave Moreau",
+  "year": 1872,
+  "image": "Moreau - The Abduction of Europa, c. 1870-75, 1941.599.png"
+ },
+ {
+  "id": "Q124658077",
+  "title": "Tigre buvant",
+  "artistId": "Q33477",
+  "artist": "Eugène Delacroix",
+  "year": 1854,
+  "image": "Delacroix - Tiger Drinking, c. 1853-55.png"
+ },
+ {
+  "id": "Q124658076",
+  "title": "Nature morte avec raie et panier d'oignons",
+  "artistId": "Q207447",
+  "artist": "Jean-Baptiste-Siméon Chardin",
+  "year": 1732,
+  "image": "Chardin - Still Life with Ray, Chicken, and Basket of Onions, c. 1732, 1940.353.jpg"
+ },
+ {
+  "id": "Q124658079",
+  "title": "Portrait de Ferdinand-Philippe d'Orléans",
+  "artistId": "Q23380",
+  "artist": "Jean-Auguste-Dominique Ingres",
+  "year": 1844,
+  "image": "Portrait of Ferdinand Philippe, Duc d'Orleans, by Jean Auguste Dominique Ingres and possibly studio, 1844, oil on canvas - Wadsworth Atheneum - Hartford, CT - DSC05521.jpg"
+ },
+ {
+  "id": "Q124658078",
+  "title": "Circassien tenant son cheval par la bride",
+  "artistId": "Q33477",
+  "artist": "Eugène Delacroix",
+  "year": 1858,
+  "image": "Delacroix - Mameluke Horseman, 1906.1.jpg"
+ },
+ {
+  "id": "Q124658073",
+  "title": "La lecture du journal",
+  "artistId": "Q239394",
+  "artist": "Édouard Vuillard",
+  "year": 1893,
+  "image": "Vuillard - Reading the Newspaper, 1893.jpg"
+ },
+ {
+  "id": "Q124658075",
+  "title": "Pensées",
+  "artistId": "Q1152965",
+  "artist": "Adolphe Joseph Thomas Monticelli",
+  "year": 1872,
+  "image": "Monticelli - Pansies, c. 1871–73, 1964.222.jpg"
+ },
+ {
+  "id": "Q124547981",
+  "title": "Autumn Gold",
+  "artistId": "Q704868",
+  "artist": "George Inness",
+  "year": 1888,
+  "image": "George Inness - Autumn Gold (1888).jpg"
+ },
+ {
+  "id": "Q124512846",
+  "title": "Suburb of Berlin",
+  "artistId": "Q229272",
+  "artist": "Ernst Ludwig Kirchner",
+  "year": 1912,
+  "image": "Ernst Ludwig Kirchner - Vorort von Berlin (1912).jpg"
+ },
+ {
+  "id": "Q123821836",
+  "title": "Vale of St Thomas, Jamaica",
+  "artistId": "Q366212",
+  "artist": "Frederic Edwin Church",
+  "year": 1867,
+  "image": "Frederic Edwin Church - Vale of St Thomas, Jamaica.jpg"
+ },
+ {
+  "id": "Q123464248",
+  "title": "Porträt des John McLure Hamilton (1853- 1936)",
+  "artistId": "Q214905",
+  "artist": "Thomas Eakins",
+  "year": 1895,
+  "image": "Thomas Eakins Portrait of John McLure Hamilton 1895.jpg"
+ },
+ {
+  "id": "Q123457438",
+  "title": "The Nooning",
+  "artistId": "Q344838",
+  "artist": "Winslow Homer",
+  "year": 1872,
+  "image": "Winslow Homer - The Nooning.jpg"
+ },
+ {
+  "id": "Q122331660",
+  "title": "Jeremiah Lee",
+  "artistId": "Q316016",
+  "artist": "John Singleton Copley",
+  "year": 1769,
+  "image": "Jeremiah Lee John Singleton Copley 1769.jpeg"
+ },
+ {
+  "id": "Q119984417",
+  "title": "Scene from “The Last of the Mohicans,” Cora Kneeling at the Feet of Tamenund",
+  "artistId": "Q334001",
+  "artist": "Thomas Cole",
+  "year": 1827,
+  "image": "Thomas Cole - Scene from “The Last of the Mohicans” (1827).jpg"
+ },
+ {
+  "id": "Q119983769",
+  "title": "The Storm",
+  "artistId": "Q315819",
+  "artist": "Joseph Vernet",
+  "year": 1787,
+  "image": "Claude-Joseph Vernet - La tempête (1787).jpg"
+ },
+ {
+  "id": "Q119983291",
+  "title": "The Duchesse de Polignac wearing a Straw Hat",
+  "artistId": "Q213163",
+  "artist": "Élisabeth Louise Vigée Le Brun",
+  "year": 1782,
+  "image": "Élisabeth Vigée Le Brun - La duchesse de Polignac coiffée d'un chapeau de paille (1782) - Wadsworth Atheneum.jpg"
+ },
+ {
+  "id": "Q117456245",
+  "title": "Susanna and the Elders",
+  "artistId": "Q186202",
+  "artist": "Giovanni Battista Tiepolo",
+  "year": 1722,
+  "image": "Giovanni Battista Tiepolo 087.jpg"
+ },
+ {
+  "id": "Q117243927",
+  "title": "Adam",
+  "artistId": "Q165367",
+  "artist": "Hendrik Goltzius",
+  "year": 1613,
+  "image": "Hendrick Goltzius - Adam, 1613 - Wadsworth Atheneum.jpg"
+ },
+ {
+  "id": "Q117243893",
+  "title": "Loose company",
+  "artistId": "Q427870",
+  "artist": "Jan Sanders van Hemessen",
+  "year": 1543,
+  "image": "Jan Sanders van Hemessen - Loose company.jpg"
+ },
+ {
+  "id": "Q117243895",
+  "title": "Burying the dead (one of the seven acts of mercy)",
+  "artistId": "Q1342328",
+  "artist": "Michiel Sweerts",
+  "year": 1647,
+  "image": "Ensevelir les morts.JPG"
+ },
+ {
+  "id": "Q117243882",
+  "title": "A Medici Hunting Party",
+  "artistId": "Q516941",
+  "artist": "Alessandro Magnasco",
+  "year": 1706,
+  "image": "La caccia del Gran Principe Ferdinando de' Medici - Magnasco.jpg"
+ },
+ {
+  "id": "Q116880105",
+  "title": "Head of an Angel",
+  "artistId": "Q5664",
+  "artist": "Fra Angelico",
+  "year": 1447,
+  "image": "Fra Angelico - Head of an Angel, c. 1445-50, 1928.321.jpg"
+ }
+];
+
+/* Some rows come back with a bare Q-number as the artist name. Patch known ones here. */
+const NAME_FIX = {Q155626:"John Singer Sargent"};
+const ROUND_LENGTH = 10;
+
+/* ---------- SETUP ---------- */
+WORKS.forEach(w => { if (NAME_FIX[w.artistId]) w.artist = NAME_FIX[w.artistId]; });
+const usable = WORKS.filter(w => !/^Q\d+$/.test(w.artist) && w.image);
+
+// One entry per artist, with an approximate era (average of their works' years).
+const artists = new Map();
+usable.forEach(w => {
+  const a = artists.get(w.artistId) || {id:w.artistId,name:w.artist,years:[]};
+  if (w.year) a.years.push(w.year);
+  artists.set(w.artistId, a);
+});
+artists.forEach(a => a.era = a.years.length ? a.years.reduce((s,y)=>s+y,0)/a.years.length : null);
+
+const $ = id => document.getElementById(id);
+const shuffle = arr => { const a=[...arr]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+const imgUrl = f => "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(f) + "?width=900";
+
+let round=[], idx=0, score=0, locked=false, mode="hard", game="round", ended=false;
+function loadBest(){ try { return Number(localStorage.getItem("wadsworthBestStreak")) || 0; } catch(e) { return 0; } }
+function saveBest(n){ try { localStorage.setItem("wadsworthBestStreak", String(n)); } catch(e) {} }
+let best = loadBest();
+function header(){
+  if (game === "streak") {
+    $("prog").textContent = "Current streak: " + score;
+    $("sc").textContent = "Best: " + Math.max(best, score);
+  } else {
+    $("prog").textContent = "Painting " + (idx+1) + " of " + round.length;
+    $("sc").textContent = "Score: " + score;
+  }
+}
+
+function pickRound(){
+  // One painting per artist per round, so no artist dominates.
+  const seen = new Set(), out = [];
+  for (const w of shuffle(usable)) {
+    if (!seen.has(w.artistId)) { seen.add(w.artistId); out.push(w); }
+    if (out.length === ROUND_LENGTH) break;
+  }
+  return out;
+}
+
+function distractors(work){
+  const others = [...artists.values()].filter(a => a.id !== work.artistId);
+  if (mode === "hard") {
+    const target = artists.get(work.artistId).era;
+    if (target !== null) {
+      others.sort((a,b) => (a.era===null?9999:Math.abs(a.era-target)) - (b.era===null?9999:Math.abs(b.era-target)));
+      return shuffle(others.slice(0,6)).slice(0,3);
+    }
+  }
+  return shuffle(others).slice(0,3);
+}
+
+/* ---------- FLOW ---------- */
+function start(){
+  mode = val("mode"); game = val("game");
+  round = game === "streak" ? shuffle(usable) : pickRound();
+  idx = 0; score = 0; ended = false;
+  $("start").hidden = true; $("end").hidden = true; $("game").hidden = false;
+  show();
+}
+
+function show(){
+  locked = false;
+  const w = round[idx];
+  header();
+  $("reveal").hidden = true;
+
+  const mat = $("mat"); mat.innerHTML = "";
+  const img = new Image();
+  img.alt = "A painting from the Wadsworth Atheneum collection";
+  img.onerror = () => { mat.innerHTML = '<div class="imgfail">The image could not be loaded. Check your internet connection.</div>'; };
+  img.src = imgUrl(w.image);
+  mat.appendChild(img);
+
+  const choices = shuffle([artists.get(w.artistId), ...distractors(w)]);
+  const box = $("opts"); box.innerHTML = "";
+  choices.forEach((a,i) => {
+    const b = document.createElement("button");
+    b.className = "opt"; b.textContent = (i+1) + ".  " + a.name; b.dataset.id = a.id;
+    b.onclick = () => answer(a.id);
+    box.appendChild(b);
+  });
+}
+
+function answer(id){
+  if (locked) return; locked = true;
+  const w = round[idx];
+  const ok = id === w.artistId;
+  if (ok) score++;
+  else if (game === "streak") ended = true;
+  document.querySelectorAll(".opt").forEach(b => {
+    b.disabled = true;
+    if (b.dataset.id === w.artistId) b.classList.add("right");
+    else if (b.dataset.id === id) b.classList.add("wrong");
+    else b.classList.add("dim");
+  });
+  header();
+  $("rArtist").textContent = (ok ? "Correct. " : "It was ") + w.artist;
+  $("rTitle").textContent = w.title || "Title not recorded in English";
+  $("rMeta").innerHTML = (w.year ? "Dated " + w.year + ". " : "") +
+    '<a href="https://www.wikidata.org/wiki/' + w.id + '" target="_blank" rel="noopener">View on Wikidata</a>';
+  const last = ended || idx === round.length-1;
+  $("next").textContent = last ? (game === "streak" ? "See your streak" : "See your score") : "Next painting";
+  $("reveal").hidden = false;
+  $("next").focus();
+}
+
+function next(){
+  if (ended || idx === round.length-1) return finish();
+  idx++; show();
+}
+
+function finish(){
+  $("game").hidden = true; $("end").hidden = false;
+  if (game === "streak") {
+    const isBest = score > best;
+    if (isBest) { best = score; saveBest(best); }
+    $("final").textContent = "Streak: " + score;
+    $("finalMsg").textContent = !ended ? "You named every painting in the collection correctly."
+      : isBest && score > 0 ? "A new personal best." : "Your best streak is " + best + ".";
+    return;
+  }
+  $("final").textContent = score + " / " + round.length;
+  const r = score / round.length;
+  $("finalMsg").textContent = r === 1 ? "A perfect round." : r >= .7 ? "You know your painters." : r >= .4 ? "A solid showing. Try another round." : "Hard going. The next round will be better.";
+}
+
+const val = name => document.querySelector('input[name="' + name + '"]:checked').value;
+function updateStart(){
+  $("stats").textContent = "Name the artist behind each painting. " + usable.length + " works by " + artists.size + " artists.";
+  $("go").textContent = val("game") === "streak" ? "Start streak" : "Start round";
+  const b = $("bestline"); b.hidden = !best; b.textContent = best ? "Your best streak: " + best : "";
+}
+document.querySelectorAll('input[name="game"]').forEach(r => r.addEventListener("change", updateStart));
+$("go").onclick = start; $("again").onclick = start;
+$("menu").onclick = () => { $("end").hidden = true; $("start").hidden = false; updateStart(); };
+updateStart(); $("next").onclick = next;
+document.addEventListener("keydown", e => {
+  if (!$("game").hidden && !locked && /^[1-4]$/.test(e.key)) {
+    const b = document.querySelectorAll(".opt")[Number(e.key)-1]; if (b) b.click();
+  } else if (!$("game").hidden && locked && e.key === "Enter") { /* button has focus */ }
+});
+</script>
+</body>
+</html>
